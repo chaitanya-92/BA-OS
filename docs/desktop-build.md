@@ -1,0 +1,3 @@
+# Desktop build
+
+From desktop/ run npm install, npm run tauri -- icon icon.svg, npm run tauri -- dev. Build native installers with npm run tauri -- build --bundles dmg (Mac) or --bundles nsis (Windows). Rust and native platform prerequisites required. CI builds unsigned installers. Windows includes offline WebView2 installer (larger size). SQLite is local. Desktop frontend reuses study pack schema; existing Next.js remains unchanged. Starter pack only, not comprehensive exam content. Backup export only; restore, PDF/video storage, vocabulary, official PYQ ingestion and native offline acceptance tests remain pending.

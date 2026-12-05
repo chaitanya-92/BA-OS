@@ -1,0 +1,22 @@
+@import "tailwindcss";
+@import "../../styles/mba-theme.css";
+@plugin "daisyui";
+@source "../../components";
+@source "./";
+:root { --font-sans: "DM Sans Variable"; }
+.desktop-content { padding-bottom: 4rem; }
+.desktop-content article { border:1px solid var(--line); background:rgba(255,255,255,.65); border-radius:1rem; padding:1.5rem; margin-bottom:1rem; }
+.desktop-content article h2 { font-size:1.25rem; font-weight:600; margin:.5rem 0; }
+.desktop-content article small { color:#817b72; font-size:.75rem; }
+.desktop-content article p { line-height:1.75; margin:.5rem 0; }
+.desktop-content button:not(.unstyled) { cursor:pointer; }
+.desktop-content button:disabled { opacity:.55; cursor:default; }
+.desktop-content .filters { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; margin-bottom:1.25rem; padding:1rem; border:1px solid var(--line); border-radius:1rem; background:rgba(255,255,255,.65); }
+.desktop-content .filters input,.desktop-content .filters select,.desktop-content article input[type=number] { border:1px solid var(--line); border-radius:.75rem; background-color:#fbfaf7; padding:.75rem; }
+.desktop-content article button,.desktop-content .filters button { border:1px solid var(--line); border-radius:.75rem; padding:.65rem 1rem; background:#fbfaf7; font-size:.875rem; }
+.desktop-content .option { display:block; text-align:left; width:100%; margin:.5rem 0; }
+.desktop-content .selected { border-color:var(--accent); background:#efede7; }
+.desktop-content .prose { white-space:pre-wrap; }
+.desktop-content .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:1rem; }
+.desktop-content .stats h2 { font-size:2rem; font-weight:500; }
+.desktop-content .error { color:#87483e; }

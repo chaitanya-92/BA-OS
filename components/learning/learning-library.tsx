@@ -48,7 +48,7 @@ function LibraryDropdown({ value, onChange, options, label }: { value: string; o
   </div>;
 }
 
-export function LearningLibrary() {
+export function LearningLibrary({ request = fetch }: { request?: typeof fetch } = {}) {
   const [catalogue, setCatalogue] = useState<Catalogue>({ subjects: [], topics: [] });
   const [resources, setResources] = useState<Resource[]>([]);
   const [query, setQuery] = useState("");
@@ -62,8 +62,8 @@ export function LearningLibrary() {
     const controller = new AbortController();
     async function loadLibrary() {
       const [catalogueResult, resourceResult] = await Promise.allSettled([
-        fetch("/api/catalog", { signal: controller.signal, cache: "no-store" }),
-        fetch("/api/resources", { signal: controller.signal, cache: "no-store" }),
+        request("/api/catalog", { signal: controller.signal, cache: "no-store" }),
+        request("/api/resources", { signal: controller.signal, cache: "no-store" }),
       ]);
 
       if (controller.signal.aborted) return;

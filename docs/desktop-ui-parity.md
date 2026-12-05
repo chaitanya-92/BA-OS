@@ -1,0 +1,2 @@
+# Desktop UI parity
+The web and desktop now share styles/mba-theme.css, DM Sans, Tailwind and daisyUI. LearningLibrary and the PYQ archive render the same source components in both builds; desktop passes a local request adapter backed by loaded SQLite study packs. Desktop header matches web header styling, omits online-only links and account actions. Dashboard, practice, tests and library use shared theme but still have desktop-specific views; pixel-perfect parity is not yet verified. Build and screenshot tests on macOS and Windows are required.
