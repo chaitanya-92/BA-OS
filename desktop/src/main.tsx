@@ -1,20 +1,26 @@
-import React,{useEffect,useState} from "react";
+import React,{useEffect,useMemo,useState} from "react";
 import {createRoot} from "react-dom/client";
 import {packSchema,starterPack,type StudyPack} from "../../lib/offline/pack";
 import * as db from "./db";
+import "@fontsource-variable/dm-sans";
 import "./style.css";
-type Page="Dashboard"|"Lessons"|"Practice"|"PYQs"|"Tests"|"Mistakes"|"Bookmarks"|"Library";
-const pages:Page[]=["Dashboard","Lessons","Practice","PYQs","Tests","Mistakes","Bookmarks","Library"];
+import { LearningLibrary } from "../../components/learning/learning-library";
+import { PyqLibrary } from "../../components/pyq/pyq-library";
+import { localRequest } from "./local-api";
+import { DesktopHeader } from "./header";
+export type Page="Dashboard"|"Lessons"|"Practice"|"PYQs"|"Tests"|"Mistakes"|"Bookmarks"|"Library";
+
 function App(){
  const [packs,setPacks]=useState<StudyPack[]>([]),[attempts,setAttempts]=useState<db.Attempt[]>([]),[bookmarks,setBookmarks]=useState<string[]>([]),[page,setPage]=useState<Page>("Dashboard"),[active,setActive]=useState(""),[search,setSearch]=useState(""),[chapter,setChapter]=useState(""),[year,setYear]=useState(""),[answers,setAnswers]=useState<Record<string,number>>({}),[error,setError]=useState(""),[busy,setBusy]=useState(true),[offset,setOffset]=useState(0),[minutes,setMinutes]=useState(20),[test,setTest]=useState<{ids:string[];end:number;submitted:boolean}|null>(null),[now,setNow]=useState(Date.now());
  const fail=(e:unknown)=>setError(String(e));
  useEffect(()=>{void(async()=>{try{let p=await db.packs();if(!p.length){await db.addPack(starterPack);p=await db.packs();}setPacks(p);setActive(p[0]?.id??"");setAttempts(await db.attempts());setBookmarks(await db.pref("bookmarks",[] as string[]));}catch(e){fail(e)}finally{setBusy(false)}})()},[]);
  useEffect(()=>{const id=window.setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(id)},[]);
+ const request=useMemo(()=>localRequest(packs),[packs]);
  const pack=packs.find(p=>p.id===active), questions=pack?.questions??[], lessons=pack?.lessons??[];
  const chapters=[...new Set([...questions,...lessons].map(q=>q.chapter))], years=[...new Set(questions.flatMap(q=>q.year?[q.year]:[]))].sort((a,b)=>b-a);
  const key=(id:string)=>active+":"+id;
  const match=(s:string)=>s.toLowerCase().includes(search.toLowerCase());
- const filtered=questions.filter(q=>(!chapter||q.chapter===chapter)&&(!year||String(q.year)===year)&&match(q.prompt+" "+q.chapter+" "+q.sourceReference)&&(page!=="PYQs"||["official_exam","memory_based"].includes(q.sourceKind))&&(page!=="Mistakes"||attempts.filter(a=>a.pack_id===active&&a.question_id===q.id).at(-1)?.correct===0)&&(page!=="Bookmarks"||bookmarks.includes(key(q.id))));
+ const filtered=questions.filter(q=>(!chapter||q.chapter===chapter)&&(page!=="PYQs"||!year||String(q.year)===year)&&match(q.prompt+" "+q.chapter+" "+q.sourceReference)&&(page!=="PYQs"||["official_exam","memory_based"].includes(q.sourceKind))&&(page!=="Mistakes"||attempts.filter(a=>a.pack_id===active&&a.question_id===q.id).at(-1)?.correct===0)&&(page!=="Bookmarks"||bookmarks.includes(key(q.id))));
  const testQuestions=questions.filter(q=>test?.ids.includes(q.id));
  const expired=!!test&&now>=test.end;
  async function importPack(file:File){setBusy(true);setError("");try{if(file.size>100*1024*1024)throw Error("Pack limit is 100 MB");const p=packSchema.parse(JSON.parse(await file.text()));await db.addPack(p);setPacks(await db.packs());setActive(p.id);setAnswers({});setChapter("");setYear("");setOffset(0);}catch(e){fail(e)}finally{setBusy(false)}}
@@ -24,7 +30,9 @@ function App(){
  async function submit(){if(!test||test.submitted||busy)return;setBusy(true);setTest({...test,submitted:true});try{for(const q of testQuestions){if(answers[q.id]===undefined)continue;const a={pack_id:active,question_id:q.id,correct:Number(answers[q.id]===q.correctIndex),at:Date.now()};await db.record(a);setAttempts(old=>[...old,a]);}}catch(e){fail(e)}finally{setBusy(false)}}
  const review=page!=="Tests"||test?.submitted;
  const shown=page==="Tests"?testQuestions:filtered.slice(offset,offset+20);
- return <div className="shell"><aside><h2>MBA OS<span>.</span></h2><small>OFFLINE DESKTOP</small>{pages.map(p=><button key={p} className={page===p?"selected":""} disabled={busy||!!test&&!test.submitted} onClick={()=>{setPage(p);setOffset(0);setAnswers({});setTest(null);}}>{p}</button>)}</aside><main><header><h1>{page}</h1><select aria-label="Study pack" value={active} disabled={busy||!!test&&!test.submitted} onChange={e=>{setActive(e.target.value);setChapter("");setYear("");setAnswers({});setOffset(0);setTest(null)}}>{packs.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></header>{error&&<p role="alert" className="error">{error}</p>}
+ const navigate=(p:Page)=>{setPage(p);setOffset(0);setAnswers({});setTest(null);setChapter("");setYear("");setSearch("");};
+ const locked=busy||!!test&&!test.submitted;
+ return <><DesktopHeader page={page} navigate={navigate} locked={locked}/>{page==="Lessons"?<LearningLibrary key={packs.length} request={request}/>:page==="PYQs"?<PyqLibrary key={packs.length} request={request}/>:<main className="min-h-screen bg-[var(--paper)]"><section className="page-shell pb-10 pt-14 sm:pt-20"><p className="eyebrow">Your offline study desk</p><div className="mt-4 flex flex-wrap items-end justify-between gap-5"><div><h1 className="editorial-heading text-5xl sm:text-6xl">{page==="Dashboard"?"Your preparation workspace.":page==="Tests"?"Practise with purpose.":page}</h1><p className="mt-5 max-w-2xl text-sm leading-7 text-[#716c63]">Your study content and progress stay on this device.</p></div><select className="select rounded-xl border-[var(--line)]" aria-label="Study pack" value={active} disabled={locked} onChange={e=>{setActive(e.target.value);setChapter("");setYear("");setAnswers({});setOffset(0);setTest(null)}}>{packs.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></div></section><section className="page-shell desktop-content">{error&&<p role="alert" className="error">{error}</p>}
  {page==="Dashboard"&&<><div className="stats">{[["Lessons",lessons.length],["Questions",questions.length],["Attempts",attempts.length],["Accuracy",attempts.length?Math.round(100*attempts.filter(a=>a.correct).length/attempts.length)+"%":"—"]].map(([label,value])=><article key={label}><small>{label}</small><h2>{value}</h2></article>)}</div><article><h2>Study on your device</h2><p>All imported study packs and attempts are stored locally. Starter material is original practice, not a previous-year paper.</p></article></>}
  {page==="Library"&&<article><h2>Content management</h2><label>Import a JSON study pack <input disabled={busy} type="file" accept=".json,.preppack" onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void importPack(f)}}/></label><p>Import only authorized study material. Every question retains its source and review status.</p><button onClick={exportData}>Export backup JSON</button><p>Backup restoration is not yet implemented.</p>{packs.map(p=><p key={p.id}>{p.title} — {p.lessons.length} lessons, {p.questions.length} questions</p>)}</article>}
  {["Lessons","Practice","PYQs","Mistakes","Bookmarks"].includes(page)&&<div className="filters"><input placeholder="Search content" value={search} onChange={e=>{setSearch(e.target.value);setOffset(0)}}/><select aria-label="Chapter" value={chapter} onChange={e=>{setChapter(e.target.value);setOffset(0)}}><option value="">All chapters</option>{chapters.map(c=><option key={c}>{c}</option>)}</select>{page==="PYQs"&&<select aria-label="Year" value={year} onChange={e=>{setYear(e.target.value);setOffset(0)}}><option value="">All years</option>{years.map(y=><option key={y}>{y}</option>)}</select>}</div>}
@@ -33,6 +41,7 @@ function App(){
  {page==="Tests"&&test&&<article><strong>{test.submitted?"Score: "+testQuestions.filter(q=>answers[q.id]===q.correctIndex).length+"/"+testQuestions.length:Math.max(0,Math.ceil((test.end-now)/1000))+" seconds left"}</strong> {!test.submitted&&<button disabled={busy} onClick={()=>void submit()}>Submit {expired?"(time expired)":""}</button>}</article>}
  {["Practice","PYQs","Mistakes","Bookmarks","Tests"].includes(page)&&shown.map(q=><article key={q.id}><small>{q.subject} / {q.chapter} · {q.sourceKind} · {q.year??"Practice"} {q.shift??""} · {q.verification}</small>{q.passage&&<p className="prose">{q.passage}</p>}<h2>{q.prompt}</h2>{q.options.map((o,i)=><button className={"option "+(answers[q.id]===i?"selected":"")} key={i} disabled={busy||(page==="Tests"?(expired||test?.submitted):answers[q.id]!==undefined)} onClick={()=>page==="Tests"?setAnswers(old=>({...old,[q.id]:i})):void answer(q.id,i)}>{String.fromCharCode(65+i)}. {o}</button>)}{review&&(answers[q.id]!==undefined||test?.submitted)&&<p><strong>{answers[q.id]===q.correctIndex?"Correct":"Answer: "+q.options[q.correctIndex]}</strong><br/>{q.explanation}</p>}<small>{q.sourceReference}</small> <button disabled={busy} onClick={()=>void bookmark(q.id)}>{bookmarks.includes(key(q.id))?"Unbookmark":"Bookmark"}</button></article>)}
  {["Practice","PYQs","Mistakes","Bookmarks"].includes(page)&&<div className="filters"><button disabled={!offset} onClick={()=>setOffset(o=>Math.max(0,o-20))}>Previous</button><span>{filtered.length} questions</span><button disabled={offset+20>=filtered.length} onClick={()=>setOffset(o=>o+20)}>Next</button><button onClick={()=>setAnswers({})}>Reset answers</button></div>}
- </main></div>
+ </section></main>}</>
 }
+document.documentElement.dataset.theme="mba-paper";
 createRoot(document.getElementById("root")!).render(<App/>);

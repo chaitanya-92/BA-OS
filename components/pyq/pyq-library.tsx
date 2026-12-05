@@ -78,7 +78,7 @@ function FilterSelect({ label, value, options, onChange, disabled = false }: {
   );
 }
 
-export function PyqLibrary() {
+export function PyqLibrary({ request = fetch }: { request?: typeof fetch } = {}) {
   const [query, setQuery] = useState("");
   const [year, setYear] = useState("");
   const [difficulty, setDifficulty] = useState("");
@@ -100,7 +100,7 @@ export function PyqLibrary() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/catalog", { signal: controller.signal, cache: "no-store" })
+    request("/api/catalog", { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Catalogue unavailable");
         return response.json();
@@ -111,7 +111,7 @@ export function PyqLibrary() {
     // Source notes and PDF extracts are learning resources, not question records.
     // Show their availability separately so an empty PYQ bank is not mistaken
     // for a broken database connection.
-    fetch("/api/resources", { signal: controller.signal, cache: "no-store" })
+    request("/api/resources", { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Resources unavailable");
         return response.json() as Promise<{ items?: unknown[]; counts?: { total?: number }; partial?: boolean }>;
@@ -141,7 +141,7 @@ export function PyqLibrary() {
       if (subjectId) params.set("subjectId", subjectId);
       if (topicId) params.set("topicId", topicId);
       try {
-        const response = await fetch(`/api/questions?${params.toString()}`, {
+        const response = await request(`/api/questions?${params.toString()}`, {
           signal: controller.signal,
           cache: "no-store",
         });
@@ -173,7 +173,7 @@ export function PyqLibrary() {
     setDetailLoading(true);
     setSelected(null);
     try {
-      const response = await fetch(`/api/questions/${id}`, { cache: "no-store", signal: controller.signal });
+      const response = await request(`/api/questions/${id}`, { cache: "no-store", signal: controller.signal });
       if (!response.ok) throw new Error("This question could not be opened.");
       const data = (await response.json()) as QuestionDetail;
       if (!controller.signal.aborted) setSelected(data);
