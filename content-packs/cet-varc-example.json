@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "cet-varc-example",
+  "title": "CET VARC import example",
+  "lessons": [
+    {
+      "id": "articles",
+      "exam": "MAH MBA CET",
+      "subject": "VARC",
+      "chapter": "Grammar",
+      "title": "Indefinite articles",
+      "content": "Use a before a consonant sound and an before a vowel sound.",
+      "sourceReference": "Original instructional content"
+    }
+  ],
+  "questions": [
+    {
+      "id": "articles-1",
+      "exam": "MAH MBA CET",
+      "subject": "VARC",
+      "chapter": "Grammar",
+      "prompt": "She is ___ honest person.",
+      "options": [
+        "a",
+        "an",
+        "the",
+        "no article"
+      ],
+      "correctIndex": 1,
+      "explanation": "Honest begins with a vowel sound because h is silent.",
+      "sourceKind": "original_practice",
+      "sourceReference": "Original practice example",
+      "verification": "unreviewed"
+    }
+  ]
+}
